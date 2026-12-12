@@ -1,0 +1,105 @@
+[project]
+name = "tokenscope"
+version = "0.1.0"
+description = "Analyze coding-agent session logs for token consumption and cost optimization"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "typer[all]>=0.12",
+    "rich>=13.7",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "tiktoken>=0.7",
+    "pyyaml>=6.0",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "watchdog>=3.0",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: System :: Monitoring",
+    "Topic :: Utilities",
+]
+keywords = ["tokenscope", "token", "cost", "claude", "codex", "cursor", "ai", "llm", "analysis"]
+authors = [
+    {name = "TokenScope Contributors", email = "tokenscope@example.com"},
+]
+
+[project.urls]
+Homepage = "https://github.com/tokenscope/tokenscope"
+Repository = "https://github.com/tokenscope/tokenscope"
+Issues = "https://github.com/tokenscope/tokenscope/issues"
+Documentation = "https://github.com/tokenscope/tokenscope#readme"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2",
+    "pytest-cov>=5.0",
+    "pytest-mock>=3.14",
+    "ruff>=0.5",
+    "mypy>=1.10",
+    "pre-commit>=3.7",
+]
+docker = [
+    "docker>=7.0",
+]
+web = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "websockets>=12.0",
+]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["tokenscope*"]
+
+[tool.setuptools.package-data]
+"*" = ["frontend/dist/**/*"]
+
+[tool.setuptools.dynamic]
+version = {attr = "tokenscope.__version__"}
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+lint.select = ["E", "F", "I", "UP", "W", "C90", "PL", "RUF", "T20", "PTH"]
+lint.ignore = ["T201", "T203"]
+lint.fixable = ["E", "F", "I", "UP", "W", "C90", "PL", "RUF", "T20", "PTH"]
+format.quote-style = "double"
+format.indent-style = "space"
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+strict = true
+
+[tool.coverage.run]
+source = ["tokenscope"]
+omit = ["tests/*", "*/__main__.py"]
+
+[project.scripts]
+tokenscope = "tokenscope.__main__:app"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short --cov=tokenscope --cov-report=term-missing --cov-report=xml"

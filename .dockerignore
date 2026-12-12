@@ -1,0 +1,57 @@
+# Git
+.git
+.github
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+.pytest_cache
+.coverage
+htmlcov
+.tox
+.nox
+.mypy_cache
+.ruff_cache
+
+# Build
+dist
+build
+*.egg-info
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+*.sqlite
+*.db
+tokenscope.db
+configs/*.yaml
+!configs/default.yaml
+
+# Tests
+tests/
+
+# Documentation
+*.md
+!README.md
+
+# Distribution
+Formula/
+alembic.ini
+migrations/
+
+# CI
+.*.yml
+*.yaml
+!pyproject.toml

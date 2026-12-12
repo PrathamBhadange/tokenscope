@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.tox/
+.venv/
+venv/
+env/
+dist/
+build/
+*.egg-info/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+tokenscope.db
+*.sqlite
+*.sqlite3
+
+# Frontend / Web (excluded from CLI-only repo)
+frontend/
+tokenscope/web/
+
+# Logs
+*.log
+
+# Test artifacts
+.tmp/
+tmp/

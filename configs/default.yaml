@@ -1,0 +1,62 @@
+# TokenScope Configuration
+# Copy to ~/.config/tokenscope.yaml and customize
+
+# Model pricing (per 1K tokens)
+# Override or extend built-in defaults
+pricing:
+  gpt-4o:
+    input_per_1k: 0.005
+    output_per_1k: 0.015
+    cache_read_per_1k: 0.0025
+  gpt-4o-mini:
+    input_per_1k: 0.00015
+    output_per_1k: 0.0006
+    cache_read_per_1k: 0.000075
+  claude-3-5-sonnet:
+    input_per_1k: 0.003
+    output_per_1k: 0.015
+    cache_read_per_1k: 0.0003
+  claude-3-5-haiku:
+    input_per_1k: 0.0008
+    output_per_1k: 0.004
+    cache_read_per_1k: 0.00008
+
+# Analysis detection thresholds
+thresholds:
+  spike_std_dev: 2.0
+  spike_min_tokens: 1000
+  repeated_read_count: 3
+  large_output_tokens: 5000
+  context_growth_percent: 80.0
+  context_velocity_tokens_per_min: 10000
+
+# Parser-specific settings
+parsers:
+  claude_code: {}
+  codex: {}
+  cursor: {}
+
+# Report output settings
+report:
+  format: "table"
+  sections:
+    - "summary"
+    - "tokens"
+    - "costs"
+    - "patterns"
+    - "recommendations"
+  show_charts: true
+  max_file_paths: 20
+  color: true
+
+# Optional SQLite storage for history
+storage:
+  enabled: false
+  path: "~/.local/share/tokenscope/db.sqlite"
+  max_sessions: 1000
+
+# Default model for token estimation when not in logs
+default_model: "gpt-4o"
+
+# Tokenizer fallback when tiktoken model not available
+tokenizer_fallback: "cl100k_base"
