@@ -9,7 +9,14 @@ import typer
 from rich.console import Console
 
 from tokenscope.cli.state import get_config
-from tokenscope.web.app import create_app
+
+# Optional import - web module is excluded from CLI-only package
+try:
+    from tokenscope.web.app import create_app
+    WEB_AVAILABLE = True
+except ImportError:
+    WEB_AVAILABLE = False
+    create_app = None  # type: ignore
 
 app = typer.Typer(help="Start the TokenScope web dashboard")
 console = Console()
@@ -24,6 +31,11 @@ def serve(
     workers: int = typer.Option(1, "--workers", "-w", help="Number of worker processes"),
 ):
     """Start the TokenScope web dashboard server."""
+    if not WEB_AVAILABLE:
+        console.print("[red]Web dashboard not available in this installation.[/red]")
+        console.print("Install with: pip install 'tokenscope[web]'")
+        sys.exit(1)
+    
     config = get_config()
     
     # Configure storage path from config
