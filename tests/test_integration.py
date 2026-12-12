@@ -3,19 +3,28 @@
 from __future__ import annotations
 
 from pathlib import Path
+
+import pytest
 from typer.testing import CliRunner
 
 from tokenscope.cli.main import app
-
-
-runner = CliRunner()
 
 TEST_SESSION_FILE = Path("test_session.jsonl")
 DEMO_SESSION_ID = "demo-session"
 
 
+@pytest.fixture(autouse=True)
+def setup_demo_session(integration_runner):
+    """Create demo session in shared DB before each integration test."""
+    result = integration_runner.invoke(app, ["analyze", str(TEST_SESSION_FILE), "--storage", "--no-report"])
+    assert result.exit_code == 0
+    yield
+    # No cleanup needed - DB is recreated per session
+
+
 def test_analyze_real_session_file():
-    """Test analyze with the real test session file."""
+    """Test analyze with the real test session file (no storage)."""
+    runner = CliRunner()
     result = runner.invoke(app, ["analyze", str(TEST_SESSION_FILE), "--no-report"])
     assert result.exit_code == 0
     assert "Found 1 session(s) to analyze" in result.output
@@ -29,6 +38,7 @@ def test_analyze_real_session_file():
 
 def test_analyze_real_session_with_report():
     """Test analyze with report output using real session file."""
+    runner = CliRunner()
     result = runner.invoke(app, ["analyze", str(TEST_SESSION_FILE)])
     assert result.exit_code == 0
     assert "Total events: 4" in result.output
@@ -36,20 +46,20 @@ def test_analyze_real_session_with_report():
     assert "Token Breakdown" in result.output
 
 
-def test_analyze_with_storage_flag():
+def test_analyze_with_storage_flag(integration_runner):
     """Test analyze saves to storage."""
-    result = runner.invoke(app, ["analyze", str(TEST_SESSION_FILE), "--storage", "--no-report"])
+    result = integration_runner.invoke(app, ["analyze", str(TEST_SESSION_FILE), "--storage", "--no-report"])
     assert result.exit_code == 0
     assert "Total events: 4" in result.output
     # Storage save happens silently, verify by checking history
-    result = runner.invoke(app, ["history", "list"])
+    result = integration_runner.invoke(app, ["history", "list"])
     assert result.exit_code == 0
     assert "demo-se" in result.output
 
 
-def test_report_generate_from_storage():
+def test_report_generate_from_storage(integration_runner):
     """Test report generate from storage with demo session."""
-    result = runner.invoke(app, ["report", "generate", DEMO_SESSION_ID, "--from-storage"])
+    result = integration_runner.invoke(app, ["report", "generate", DEMO_SESSION_ID, "--from-storage"])
     assert result.exit_code == 0
     assert "Session: demo-session" in result.output
     assert "Agent: claude_code" in result.output
@@ -58,13 +68,13 @@ def test_report_generate_from_storage():
     assert "Cost: $0.0134" in result.output
 
 
-def test_report_generate_from_storage_json():
+def test_report_generate_from_storage_json(integration_runner):
     """Test report generate from storage with JSON export."""
     import tempfile
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
         tmp_path = f.name
     try:
-        result = runner.invoke(app, [
+        result = integration_runner.invoke(app, [
             "report", "generate", DEMO_SESSION_ID,
             "--from-storage", "--format", "json", "--output", tmp_path
         ])
@@ -82,13 +92,13 @@ def test_report_generate_from_storage_json():
         Path(tmp_path).unlink(missing_ok=True)
 
 
-def test_report_generate_from_storage_csv():
+def test_report_generate_from_storage_csv(integration_runner):
     """Test report generate from storage with CSV export."""
     import tempfile
     with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as f:
         tmp_path = f.name
     try:
-        result = runner.invoke(app, [
+        result = integration_runner.invoke(app, [
             "report", "generate", DEMO_SESSION_ID,
             "--from-storage", "--format", "csv", "--output", tmp_path
         ])
@@ -104,9 +114,9 @@ def test_report_generate_from_storage_csv():
         Path(tmp_path).unlink(missing_ok=True)
 
 
-def test_report_sections_filter():
+def test_report_sections_filter(integration_runner):
     """Test report with specific sections only."""
-    result = runner.invoke(app, [
+    result = integration_runner.invoke(app, [
         "report", "generate", DEMO_SESSION_ID,
         "--from-storage", "--section", "summary", "--section", "costs"
     ])
@@ -115,33 +125,33 @@ def test_report_sections_filter():
     assert "Cost Breakdown" in result.output
 
 
-def test_history_list_shows_demo_session():
+def test_history_list_shows_demo_session(integration_runner):
     """Test history list shows the demo session."""
-    result = runner.invoke(app, ["history", "list"])
+    result = integration_runner.invoke(app, ["history", "list"])
     assert result.exit_code == 0
     assert "Session History" in result.output
-    # Table truncates ID to "demo-se..." 
+    # Table truncates ID to "demo-se..."
     assert "demo-se" in result.output
 
 
-def test_history_show_demo_session():
+def test_history_show_demo_session(integration_runner):
     """Test history show with demo session."""
-    result = runner.invoke(app, ["history", "show", DEMO_SESSION_ID])
+    result = integration_runner.invoke(app, ["history", "show", DEMO_SESSION_ID])
     assert result.exit_code == 0
     assert "Session: demo-session" in result.output
     assert "Events: 4" in result.output
 
 
-def test_history_show_with_events():
+def test_history_show_with_events(integration_runner):
     """Test history show with events flag."""
-    result = runner.invoke(app, ["history", "show", DEMO_SESSION_ID, "--events"])
+    result = integration_runner.invoke(app, ["history", "show", DEMO_SESSION_ID, "--events"])
     assert result.exit_code == 0
     assert "Event Types" in result.output
 
 
-def test_history_stats():
+def test_history_stats(integration_runner):
     """Test history stats command."""
-    result = runner.invoke(app, ["history", "stats"])
+    result = integration_runner.invoke(app, ["history", "stats"])
     assert result.exit_code == 0
     assert "History Statistics" in result.output
     assert "Total Sessions" in result.output
@@ -149,13 +159,13 @@ def test_history_stats():
     assert "Total Cost" in result.output
 
 
-def test_history_export_json():
+def test_history_export_json(integration_runner):
     """Test history export to JSON."""
     import tempfile
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
         tmp_path = f.name
     try:
-        result = runner.invoke(app, [
+        result = integration_runner.invoke(app, [
             "history", "export", DEMO_SESSION_ID,
             "--format", "json", "--output", tmp_path
         ])
@@ -170,9 +180,9 @@ def test_history_export_json():
         Path(tmp_path).unlink(missing_ok=True)
 
 
-def test_compare_sessions_from_storage():
+def test_compare_sessions_from_storage(integration_runner):
     """Test compare two sessions from storage."""
-    result = runner.invoke(app, [
+    result = integration_runner.invoke(app, [
         "compare", "compare", DEMO_SESSION_ID, DEMO_SESSION_ID, "--storage"
     ])
     assert result.exit_code == 0
@@ -182,22 +192,22 @@ def test_compare_sessions_from_storage():
     assert "+0.0%" in result.output
 
 
-def test_compare_trends_from_storage():
+def test_compare_trends_from_storage(integration_runner):
     """Test compare trends from storage."""
-    result = runner.invoke(app, ["compare", "trends", "--storage"])
+    result = integration_runner.invoke(app, ["compare", "trends", "--storage"])
     assert result.exit_code == 0
     assert "Historical Trends" in result.output
     assert "394" in result.output
     assert "claude_code" in result.output
 
 
-def test_export_from_storage():
+def test_export_from_storage(integration_runner):
     """Test export command from storage."""
     import tempfile
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
         tmp_path = f.name
     try:
-        result = runner.invoke(app, [
+        result = integration_runner.invoke(app, [
             "export", "export", DEMO_SESSION_ID,
             "--storage", "--format", "json", "--output", tmp_path
         ])
@@ -213,34 +223,35 @@ def test_export_from_storage():
         Path(tmp_path).unlink(missing_ok=True)
 
 
-def test_config_workflow():
+def test_config_workflow(integration_runner):
     """Test full config get/set/reset workflow."""
     # Get default
-    result = runner.invoke(app, ["config", "get", "default_model"])
+    result = integration_runner.invoke(app, ["config", "get", "default_model"])
     assert result.exit_code == 0
     assert "gpt-4o" in result.output
 
     # Set new value
-    result = runner.invoke(app, ["config", "set", "default_model", "gpt-4"])
+    result = integration_runner.invoke(app, ["config", "set", "default_model", "gpt-4"])
     assert result.exit_code == 0
 
     # Verify
-    result = runner.invoke(app, ["config", "get", "default_model"])
+    result = integration_runner.invoke(app, ["config", "get", "default_model"])
     assert result.exit_code == 0
     assert "gpt-4" in result.output
 
     # Reset
-    result = runner.invoke(app, ["config", "reset"])
+    result = integration_runner.invoke(app, ["config", "reset"])
     assert result.exit_code == 0
 
     # Verify reset
-    result = runner.invoke(app, ["config", "get", "default_model"])
+    result = integration_runner.invoke(app, ["config", "get", "default_model"])
     assert result.exit_code == 0
     assert "gpt-4o" in result.output
 
 
 def test_monitor_tail_real_file():
     """Test monitor tail with real session file."""
+    runner = CliRunner()
     result = runner.invoke(app, [
         "monitor", "tail", str(TEST_SESSION_FILE),
         "--lines", "2", "--no-follow"
@@ -253,6 +264,7 @@ def test_monitor_tail_real_file():
 
 def test_web_build_help():
     """Test web build command help."""
+    runner = CliRunner()
     result = runner.invoke(app, ["web", "build", "--help"])
     assert result.exit_code == 0
     assert "Build the React frontend" in result.output
@@ -260,6 +272,7 @@ def test_web_build_help():
 
 def test_web_dev_help():
     """Test web dev command help."""
+    runner = CliRunner()
     result = runner.invoke(app, ["web", "dev", "--help"])
     assert result.exit_code == 0
     assert "development" in result.output.lower()
@@ -267,6 +280,7 @@ def test_web_dev_help():
 
 def test_web_install_help():
     """Test web install command help."""
+    runner = CliRunner()
     result = runner.invoke(app, ["web", "install", "--help"])
     assert result.exit_code == 0
     assert "install" in result.output.lower()

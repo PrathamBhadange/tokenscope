@@ -48,6 +48,10 @@ def analyze_command(
     """Analyze session logs for token usage, costs, and patterns."""
     config = get_config()
 
+    # Enable storage in config if CLI flag is set
+    if storage_enabled:
+        config.config.storage.enabled = True
+
     # Determine sessions to analyze (exclude output file)
     exclude_paths = [output] if output else []
     session_paths = _resolve_sessions(paths, all_sessions, exclude_paths)
@@ -95,7 +99,7 @@ def analyze_command(
     recommendations = generate_recommendations(events, patterns)
 
     # Save to storage if enabled
-    if storage_enabled and config.config.storage.enabled:
+    if storage_enabled:
         _save_to_storage(session_paths[0], events, patterns, recommendations, total_cost, config)
 
     # Generate report

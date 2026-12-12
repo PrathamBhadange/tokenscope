@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
-import pytest
+import os
+import tempfile
 from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from tokenscope.cli.main import app
 
 
 @pytest.fixture
@@ -24,3 +30,25 @@ def config_manager():
     from tokenscope.config.manager import ConfigManager
     from tokenscope.config.defaults import get_default_config
     return ConfigManager(get_default_config())
+
+
+@pytest.fixture(scope="session")
+def integration_db():
+    """Create a shared temp database for integration tests."""
+    with tempfile.NamedTemporaryFile(suffix=".sqlite", delete=False) as f:
+        db_path = f.name
+    # Set env var globally for this process
+    os.environ["TOKENSCOPE_STORAGE__PATH"] = db_path
+    yield db_path
+    # Cleanup
+    try:
+        os.unlink(db_path)
+    except OSError:
+        pass
+    os.environ.pop("TOKENSCOPE_STORAGE__PATH", None)
+
+
+@pytest.fixture
+def integration_runner(integration_db):
+    """CliRunner with shared integration database (env set globally)."""
+    return CliRunner()
