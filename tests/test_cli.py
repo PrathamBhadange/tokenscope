@@ -103,8 +103,8 @@ def test_history_list():
     """Test history list command."""
     result = runner.invoke(app, ["history", "list"])
     assert result.exit_code == 0
-    # May have sessions from previous runs, just verify command works
-    assert "Session History" in result.output
+    # May have sessions from previous runs, or show "No sessions found"
+    assert "Session History" in result.output or "No sessions found" in result.output
 
 
 def test_history_stats():

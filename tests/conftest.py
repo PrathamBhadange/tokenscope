@@ -11,6 +11,9 @@ from typer.testing import CliRunner
 
 from tokenscope.cli.main import app
 
+TEST_SESSION_FILE = Path("test_session.jsonl")
+DEMO_SESSION_ID = "demo-session"
+
 
 @pytest.fixture
 def sample_claude_session(tmp_path: Path) -> Path:
@@ -52,3 +55,11 @@ def integration_db():
 def integration_runner(integration_db):
     """CliRunner with shared integration database (env set globally)."""
     return CliRunner()
+
+
+@pytest.fixture
+def demo_session(integration_runner):
+    """Create demo session in shared DB for tests that need it."""
+    result = integration_runner.invoke(app, ["analyze", str(TEST_SESSION_FILE), "--storage", "--no-report"])
+    assert result.exit_code == 0
+    yield

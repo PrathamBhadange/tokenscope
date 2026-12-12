@@ -8,18 +8,7 @@ import pytest
 from typer.testing import CliRunner
 
 from tokenscope.cli.main import app
-
-TEST_SESSION_FILE = Path("test_session.jsonl")
-DEMO_SESSION_ID = "demo-session"
-
-
-@pytest.fixture(autouse=True)
-def setup_demo_session(integration_runner):
-    """Create demo session in shared DB before each integration test."""
-    result = integration_runner.invoke(app, ["analyze", str(TEST_SESSION_FILE), "--storage", "--no-report"])
-    assert result.exit_code == 0
-    yield
-    # No cleanup needed - DB is recreated per session
+from tests.conftest import TEST_SESSION_FILE, DEMO_SESSION_ID
 
 
 def test_analyze_real_session_file():
@@ -46,7 +35,7 @@ def test_analyze_real_session_with_report():
     assert "Token Breakdown" in result.output
 
 
-def test_analyze_with_storage_flag(integration_runner):
+def test_analyze_with_storage_flag(integration_runner, demo_session):
     """Test analyze saves to storage."""
     result = integration_runner.invoke(app, ["analyze", str(TEST_SESSION_FILE), "--storage", "--no-report"])
     assert result.exit_code == 0
@@ -57,7 +46,7 @@ def test_analyze_with_storage_flag(integration_runner):
     assert "demo-se" in result.output
 
 
-def test_report_generate_from_storage(integration_runner):
+def test_report_generate_from_storage(integration_runner, demo_session):
     """Test report generate from storage with demo session."""
     result = integration_runner.invoke(app, ["report", "generate", DEMO_SESSION_ID, "--from-storage"])
     assert result.exit_code == 0
@@ -68,7 +57,7 @@ def test_report_generate_from_storage(integration_runner):
     assert "Cost: $0.0134" in result.output
 
 
-def test_report_generate_from_storage_json(integration_runner):
+def test_report_generate_from_storage_json(integration_runner, demo_session):
     """Test report generate from storage with JSON export."""
     import tempfile
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
@@ -92,7 +81,7 @@ def test_report_generate_from_storage_json(integration_runner):
         Path(tmp_path).unlink(missing_ok=True)
 
 
-def test_report_generate_from_storage_csv(integration_runner):
+def test_report_generate_from_storage_csv(integration_runner, demo_session):
     """Test report generate from storage with CSV export."""
     import tempfile
     with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as f:
@@ -114,7 +103,7 @@ def test_report_generate_from_storage_csv(integration_runner):
         Path(tmp_path).unlink(missing_ok=True)
 
 
-def test_report_sections_filter(integration_runner):
+def test_report_sections_filter(integration_runner, demo_session):
     """Test report with specific sections only."""
     result = integration_runner.invoke(app, [
         "report", "generate", DEMO_SESSION_ID,
@@ -125,7 +114,7 @@ def test_report_sections_filter(integration_runner):
     assert "Cost Breakdown" in result.output
 
 
-def test_history_list_shows_demo_session(integration_runner):
+def test_history_list_shows_demo_session(integration_runner, demo_session):
     """Test history list shows the demo session."""
     result = integration_runner.invoke(app, ["history", "list"])
     assert result.exit_code == 0
@@ -134,7 +123,7 @@ def test_history_list_shows_demo_session(integration_runner):
     assert "demo-se" in result.output
 
 
-def test_history_show_demo_session(integration_runner):
+def test_history_show_demo_session(integration_runner, demo_session):
     """Test history show with demo session."""
     result = integration_runner.invoke(app, ["history", "show", DEMO_SESSION_ID])
     assert result.exit_code == 0
@@ -142,14 +131,14 @@ def test_history_show_demo_session(integration_runner):
     assert "Events: 4" in result.output
 
 
-def test_history_show_with_events(integration_runner):
+def test_history_show_with_events(integration_runner, demo_session):
     """Test history show with events flag."""
     result = integration_runner.invoke(app, ["history", "show", DEMO_SESSION_ID, "--events"])
     assert result.exit_code == 0
     assert "Event Types" in result.output
 
 
-def test_history_stats(integration_runner):
+def test_history_stats(integration_runner, demo_session):
     """Test history stats command."""
     result = integration_runner.invoke(app, ["history", "stats"])
     assert result.exit_code == 0
@@ -159,7 +148,7 @@ def test_history_stats(integration_runner):
     assert "Total Cost" in result.output
 
 
-def test_history_export_json(integration_runner):
+def test_history_export_json(integration_runner, demo_session):
     """Test history export to JSON."""
     import tempfile
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
@@ -180,7 +169,7 @@ def test_history_export_json(integration_runner):
         Path(tmp_path).unlink(missing_ok=True)
 
 
-def test_compare_sessions_from_storage(integration_runner):
+def test_compare_sessions_from_storage(integration_runner, demo_session):
     """Test compare two sessions from storage."""
     result = integration_runner.invoke(app, [
         "compare", "compare", DEMO_SESSION_ID, DEMO_SESSION_ID, "--storage"
@@ -192,7 +181,7 @@ def test_compare_sessions_from_storage(integration_runner):
     assert "+0.0%" in result.output
 
 
-def test_compare_trends_from_storage(integration_runner):
+def test_compare_trends_from_storage(integration_runner, demo_session):
     """Test compare trends from storage."""
     result = integration_runner.invoke(app, ["compare", "trends", "--storage"])
     assert result.exit_code == 0
@@ -201,7 +190,7 @@ def test_compare_trends_from_storage(integration_runner):
     assert "claude_code" in result.output
 
 
-def test_export_from_storage(integration_runner):
+def test_export_from_storage(integration_runner, demo_session):
     """Test export command from storage."""
     import tempfile
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
